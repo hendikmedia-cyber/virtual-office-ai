@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Office AI — Ruang Kerja Agen Cerdas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            office: {
+              bg: '#090d16',
+              card: '#111827',
+              border: '#1f2937',
+              accent: '#6366f1',
+              accentHover: '#4f46e5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar untuk log & output */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 18px 2px rgba(99, 102, 241, 0.25); }
+    }
+    .agent-active {
+      animation: pulseGlow 2s infinite;
+      border-color: #6366f1 !important;
+    }
+  </style>
+</head>
+<body class="bg-office-bg text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-office-bg/80 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            Virtual Office AI
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              v1.0 Workspace
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Tim Karyawan AI Otonom & Kolaboratif</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Mode Badge & API Key Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="api-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="api-status-text" class="text-slate-300 font-medium">Mode Simulasi</span>
+        </div>
+
+        <button onclick="openApiModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span>Konfigurasi API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 1: AI Employee Roster -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          Divisi Karyawan AI
+        </h2>
+        <span id="office-clock" class="text-xs text-slate-500 font-mono">00:00:00 WIB</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Agent 1: Office Manager -->
+        <div id="card-manager" class="bg-office-card border border-office-border rounded-2xl p-5 transition-all duration-300 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-lg">
+                OM
+              </div>
+              <div>
+                <h3 class="font-semibold text-white text-sm sm:text-base">Office Manager</h3>
+                <p class="text-xs text-slate-400">Koordinator & Quality Control</p>
+              </div>
+            </div>
+            <span id="badge-manager" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              Idle
+            </span>
+          </div>
+          <p id="task-manager" class="mt-4 text-xs text-slate-400 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+            Menunggu brief proyek baru untuk dibagi ke tim dan memastikan standar hasil akhir.
+          </p>
+        </div>
+
+        <!-- Agent 2: Market Researcher -->
+        <div id="card-researcher" class="bg-office-card border border-office-border rounded-2xl p-5 transition-all duration-300 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold text-lg">
+                MR
+              </div>
+              <div>
+                <h3 class="font-semibold text-white text-sm sm:text-base">Market Researcher</h3>
+                <p class="text-xs text-slate-400">Analis Data & Tren Pasar</p>
+              </div>
+            </div>
+            <span id="badge-researcher" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              Idle
+            </span>
+          </div>
+          <p id="task-researcher" class="mt-4 text-xs text-slate-400 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+            Siap mengumpulkan fakta, analisis kompetitor, dan insight strategis sesuai topik.
+          </p>
+        </div>
+
+        <!-- Agent 3: Content & Report Writer -->
+        <div id="card-writer" class="bg-office-card border border-office-border rounded-2xl p-5 transition-all duration-300 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-lg">
+                CW
+              </div>
+              <div>
+                <h3 class="font-semibold text-white text-sm sm:text-base">Content & Report Writer</h3>
+                <p class="text-xs text-slate-400">Penyusun Dokumen Eksekutif</p>
+              </div>
+            </div>
+            <span id="badge-writer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              Idle
+            </span>
+          </div>
+          <p id="task-writer" class="mt-4 text-xs text-slate-400 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+            Siap merangkai hasil riset menjadi dokumen laporan terstruktur dan siap presentasi.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Task Assignment & Live Workflow Log -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Task Assignment Form (5 cols) -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-office-card border border-office-border rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Brief Tugas Baru
+              </h2>
+              <button type="button" onclick="fillSampleBrief()" class="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-4">
+                Isi Contoh Brief
+              </button>
+            </div>
+
+            <form id="brief-form" onsubmit="startWorkflow(event)" class="space-y-4">
+              <div>
+                <label for="project-title" class="block text-xs font-medium text-slate-300 mb-1.5">Judul Proyek / Topik</label>
+                <input
+                  id="project-title"
+                  type="text"
+                  required
+                  placeholder="Contoh: Peluang Bisnis AI di Indonesia 2026"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                />
+              </div>
+
+              <div>
+                <label for="project-brief" class="block text-xs font-medium text-slate-300 mb-1.5">Instruksi Detail untuk Tim AI</label>
+                <textarea
+                  id="project-brief"
+                  rows="5"
+                  required
+                  placeholder="Jelaskan tujuan, target audiens, dan poin-poin penting yang harus dikerjakan oleh tim Virtual Office..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition resize-none"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="output-tone" class="block text-xs font-medium text-slate-300 mb-1.5">Gaya Bahasa Laporan</label>
+                <select
+                  id="output-tone"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500 transition"
+                >
+                  <option value="Profesional & Eksekutif">Profesional & Eksekutif</option>
+                  <option value="Strategis & Berbasis Data">Strategis & Berbasis Data</option>
+                  <option value="Kreatif & Persuasif (Pitching)">Kreatif & Persuasif (Pitching)</option>
+                </select>
+              </div>
+
+              <div class="pt-2 flex items-center gap-3">
+                <button
+                  id="btn-start"
+                  type="submit"
+                  class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span id="btn-start-text">Jalankan Tim AI</span>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="resetOffice()"
+                  title="Reset Ruang Kerja"
+                  class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+            <span>Alur Kerja:</span>
+            <span class="font-mono text-slate-300">Manager → Researcher → Writer → Review</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Execution Log (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col">
+        <div class="bg-office-card border border-office-border rounded-2xl p-5 sm:p-6 flex-1 flex flex-col min-h-[380px]">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="relative flex h-2.5 w-2.5">
+                <span id="log-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                <span id="log-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-600"></span>
+              </span>
+              <h2 class="text-base font-semibold text-white">Live Workflow & Komunikasi Agen</h2>
+            </div>
+            <span id="workflow-step-counter" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">
+              Siap Bertugas
+            </span>
+          </div>
+
+          <!-- Log Feed Container -->
+          <div id="workflow-log" class="flex-1 bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 overflow-y-auto max-h-[380px] space-y-3 font-sans text-sm">
+            <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slate-500">
+              <svg class="w-10 h-10 mb-3 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <p class="text-sm font-medium text-slate-400">Belum ada aktivitas rapat tim.</p>
+              <p class="text-xs text-slate-500 mt-1 max-w-sm">Isi brief tugas di sebelah kiri dan klik "Jalankan Tim AI" untuk melihat karyawan AI berkolaborasi secara langsung.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 3: Final Deliverable Output Viewer -->
+    <section class="bg-office-card border border-office-border rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Dokumen Hasil Akhir (Deliverable)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Laporan final yang telah ditinjau dan disetujui oleh Office Manager</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-copy"
+            onclick="copyOutput()"
+            disabled
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Salin Teks</span>
+          </button>
+
+          <button
+            id="btn-download"
+            onclick="downloadMarkdown()"
+            disabled
+            class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 text-xs font-medium border border-emerald-500/30 transition flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Unduh .MD</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Deliverable Content Box -->
+      <div id="final-output-container" class="mt-4 bg-slate-950/70 border border-slate-800/80 rounded-xl p-5 min-h-[180px] text-sm text-slate-300 leading-relaxed whitespace-pre-wrap font-sans">
+        <span class="text-slate-500 italic">Hasil laporan akhir akan muncul di sini setelah seluruh tim AI menyelesaikan tugasnya...</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- API Key Configuration Modal -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-office-card border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          Konfigurasi API Key AI
+        </h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Masukkan <strong class="text-slate-200">Gemini API Key</strong> Anda untuk menjalankan agen AI secara langsung di browser. Key disimpan secara lokal di perangkat Anda (<em>localStorage</em>) dan tidak dikirim ke server mana pun selain endpoint resmi AI.
+        </p>
+
+        <div>
+          <label for="api-provider" class="block text-xs font-medium text-slate-300 mb-1.5">Provider AI</label>
+          <select id="api-provider" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <option value="gemini">Google Gemini (gemini-3.5-flash)</option>
+            <option value="openai">OpenAI (gpt-4o-mini)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="api-key-input" class="block text-xs font-medium text-slate-300 mb-1.5">API Key</label>
+          <input
+            id="api-key-input"
+            type="password"
+            placeholder="AIzaSy... atau sk-..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-3 text-xs text-indigo-300">
+          <strong>Tips:</strong> Jika dikosongkan, Virtual Office akan otomatis berjalan dalam <strong>Mode Simulasi Cerdas</strong> sehingga Anda tetap bisa menguji alur kerja tim.
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button onclick="clearApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition mr-auto">
+          Hapus Key
+        </button>
+        <button onclick="closeApiModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
+          Batal
+        </button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 transition">
+          Simpan Konfigurasi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden textarea for safe clipboard fallback -->
+  <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none"></textarea>
+
+  <script>
+    // ==========================================
+    // STATE MANAGEMENT & INITIALIZATION
+    // ==========================================
+    let state = {
+      provider: localStorage.getItem('vo_ai_provider') || 'gemini',
+      apiKey: localStorage.getItem('vo_ai_key') || '',
+      isRunning: false,
+      finalMarkdown: '',
+      currentTitle: ''
+    };
+
+    // Update Jam Real-time WIB
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+      document.getElementById('office-clock').textContent = `${timeStr} WIB`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Update UI status API saat halaman dimuat
+    function refreshApiBadge() {
+      const dot = document.getElementById('api-status-dot');
+      const text = document.getElementById('api-status-text');
+      if (state.apiKey && state.apiKey.trim().length > 8) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = state.provider === 'gemini' ? 'Gemini 3.5 Flash Aktif' : 'OpenAI API Aktif';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Mode Simulasi';
+      }
+    }
+    refreshApiBadge();
+
+    // ==========================================
+    // TOAST NOTIFICATION SYSTEM (No alert())
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-700/70 text-emerald-200',
+        warning: 'bg-amber-950/90 border-amber-700/70 text-amber-200',
+        error: 'bg-rose-950/90 border-rose-700/70 text-rose-200'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ==========================================
+    // API MODAL HANDLERS
+    // ==========================================
+    function openApiModal() {
+      document.getElementById('api-provider').value = state.provider;
+      document.getElementById('api-key-input').value = state.apiKey;
+      const modal = document.getElementById('api-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApiModal() {
+      const modal = document.getElementById('api-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveApiKey() {
+      const provider = document.getElementById('api-provider').value;
+      const key = document.getElementById('api-key-input').value.trim();
+      state.provider = provider;
+      state.apiKey = key;
+      localStorage.setItem('vo_ai_provider', provider);
+      localStorage.setItem('vo_ai_key', key);
+      refreshApiBadge();
+      closeApiModal();
+      showToast(key ? 'API Key berhasil disimpan!' : 'Beralih ke Mode Simulasi.', 'success');
+    }
+
+    function clearApiKey() {
+      state.apiKey = '';
+      localStorage.removeItem('vo_ai_key');
+      document.getElementById('api-key-input').value = '';
+      refreshApiBadge();
+      closeApiModal();
+      showToast('API Key dihapus. Mode Simulasi aktif.', 'info');
+    }
+
+    // ==========================================
+    // AGENT CARD UI UPDATER
+    // ==========================================
+    function setAgentStatus(agentKey, status, statusText) {
+      const card = document.getElementById(`card-${agentKey}`);
+      const badge = document.getElementById(`badge-${agentKey}`);
+      const taskDesc = document.getElementById(`task-${agentKey}`);
+
+      card.classList.remove('agent-active');
+
+      const styles = {
+        idle: {
+          badgeClass: 'bg-slate-800 text-slate-400 border-slate-700',
+          dotClass: 'bg-slate-400',
+          label: 'Idle'
+        },
+        working: {
+          badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+          dotClass: 'bg-indigo-400 animate-ping',
+          label: 'Working'
+        },
+        reviewing: {
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          dotClass: 'bg-amber-400 animate-pulse',
+          label: 'Reviewing'
+        },
+        done: {
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          dotClass: 'bg-emerald-400',
+          label: 'Done'
+        }
+      };
+
+      const cfg = styles[status] || styles.idle;
+      if (status === 'working' || status === 'reviewing') {
+        card.classList.add('agent-active');
+      }
+
+      badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${cfg.badgeClass}`;
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${cfg.dotClass}"></span>${cfg.label}`;
+
+      if (statusText) {
+        taskDesc.textContent = statusText;
+      }
+    }
+
+    // ==========================================
+    // LOGGING ENGINE
+    // ==========================================
+    function appendLog(agentName, roleBadgeColor, message) {
+      const logBox = document.getElementById('workflow-log');
+      const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+
+      const item = document.createElement('div');
+      item.className = 'p-3.5 rounded-xl bg-slate-900/90 border border-slate-800/90 space-y-1.5 transition-all';
+      item.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${roleBadgeColor}">${agentName}</span>
+          <span class="text-[11px] font-mono text-slate-500">${time}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">${escapeHtml(message)}</p>
+      `;
+
+      logBox.appendChild(item);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // ==========================================
+    // AI CALLER (REAL GEMINI / OPENAI OR FALLBACK)
+    // ==========================================
+    async function callAgentLLM(systemPrompt, userPrompt) {
+      // Jika tidak ada API Key, gunakan simulasi cerdas
+      if (!state.apiKey || state.apiKey.trim().length < 8) {
+        await new Promise(r => setTimeout(r, 1400));
+        return null;
+      }
+
+      try {
+        if (state.provider === 'gemini') {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+          const response = await fetch(url, {
+// ... existing code ... -->
