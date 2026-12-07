@@ -371,7 +371,7 @@
         <div>
           <label for="api-provider" class="block text-xs font-medium text-slate-300 mb-1.5">Provider AI</label>
           <select id="api-provider" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
-            <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+            <option value="gemini">Google Gemini (gemini-3.5-flash)</option>
             <option value="openai">OpenAI (gpt-4o-mini)</option>
           </select>
         </div>
@@ -593,7 +593,7 @@
 
       try {
         if (state.provider === 'gemini') {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
           const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
